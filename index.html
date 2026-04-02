@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GYM PLANNER — Antrenman Programı</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+  :root {
+    --black: #0a0a0a;
+    --dark: #111111;
+    --card: #181818;
+    --border: #2a2a2a;
+    --accent: #e8ff47;
+    --accent2: #ff4747;
+    --text: #f0f0f0;
+    --muted: #666;
+    --white: #ffffff;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--black);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* NOISE OVERLAY */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.4;
+  }
+
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 0 24px 80px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* HEADER */
+  header {
+    padding: 48px 0 40px;
+    display: flex;
+    align-items: flex-end;
+    gap: 20px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 48px;
+  }
+
+  .logo-block {
+    display: flex;
+    flex-direction: column;
+    line-height: 1;
+  }
+
+  .logo-tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--accent);
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .logo-title {
+    font-family: 'Bebas Neue', cursive;
+    font-size: clamp(52px, 8vw, 88px);
+    color: var(--white);
+    letter-spacing: 2px;
+    line-height: 1;
+  }
+
+  .logo-title span {
+    color: var(--accent);
+  }
+
+  .header-badge {
+    margin-left: auto;
+    background: var(--accent);
+    color: var(--black);
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    padding: 8px 14px;
+    text-transform: uppercase;
+    align-self: center;
+  }
+
+  /* SECTION TITLES */
+  .section-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--accent);
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* META INPUTS */
+  .meta-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 40px;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .field label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .field input, .field select {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    padding: 12px 16px;
+    outline: none;
+    transition: border-color 0.2s;
+    -webkit-appearance: none;
+  }
+
+  .field input:focus, .field select:focus {
+    border-color: var(--accent);
+  }
+
+  .field select option {
+    background: var(--dark);
+  }
+
+  /* DAY BUILDER */
+  .days-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    margin-bottom: 32px;
+  }
+
+  .day-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    overflow: hidden;
+    animation: slideIn 0.3s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .day-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 20px;
+    background: rgba(232, 255, 71, 0.04);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .day-num {
+    font-family: 'Bebas Neue', cursive;
+    font-size: 32px;
+    color: var(--accent);
+    line-height: 1;
+    min-width: 40px;
+  }
+
+  .day-name-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--border);
+    color: var(--white);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 16px;
+    font-weight: 600;
+    padding: 4px 0;
+    outline: none;
+    letter-spacing: 0.5px;
+  }
+
+  .day-name-input::placeholder { color: var(--muted); }
+  .day-name-input:focus { border-bottom-color: var(--accent); }
+
+  .btn-remove-day {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    width: 32px;
+    height: 32px;
+    cursor: pointer;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+
+  .btn-remove-day:hover { border-color: var(--accent2); color: var(--accent2); }
+
+  /* EXERCISES TABLE */
+  .exercises-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .exercises-table th {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .exercises-table td {
+    padding: 6px 8px;
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+  }
+
+  .exercises-table tr:last-child td { border-bottom: none; }
+
+  .exercises-table input {
+    width: 100%;
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    padding: 6px 8px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .exercises-table input:focus {
+    border-color: var(--accent);
+    background: rgba(232, 255, 71, 0.04);
+  }
+
+  .exercises-table input::placeholder { color: var(--muted); font-size: 12px; }
+
+  .exercises-table input.num-input {
+    text-align: center;
+    width: 70px;
+  }
+
+  .col-move { width: auto; }
+  .col-num { width: 80px; }
+  .col-note { width: 180px; }
+
+  .btn-remove-ex {
+    background: none;
+    border: none;
+    color: var(--border);
+    cursor: pointer;
+    font-size: 14px;
+    padding: 6px;
+    transition: color 0.2s;
+    width: 32px;
+  }
+
+  .btn-remove-ex:hover { color: var(--accent2); }
+
+  .add-exercise-row {
+    padding: 10px 12px;
+    border-top: 1px solid var(--border);
+  }
+
+  .btn-add-ex {
+    background: none;
+    border: none;
+    color: var(--accent);
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    padding: 0;
+    transition: opacity 0.2s;
+  }
+
+  .btn-add-ex:hover { opacity: 0.6; }
+
+  /* BOTTOM BUTTONS */
+  .actions-bar {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 48px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 14px 24px;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    font-weight: 700;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: var(--black);
+  }
+
+  .btn-primary:hover { background: #d4eb3a; }
+
+  .btn-secondary {
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+  .btn-danger {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    margin-left: auto;
+  }
+
+  .btn-danger:hover { border-color: var(--accent2); color: var(--accent2); }
+
+  /* PREVIEW SECTION */
+  #preview-section {
+    display: none;
+    margin-top: 48px;
+  }
+
+  #preview-section.visible { display: block; }
+
+  /* THE EXPORT TABLE */
+  #export-wrapper {
+    background: #fff;
+    padding: 0;
+    position: relative;
+  }
+
+  #export-table-inner {
+    font-family: 'DM Sans', sans-serif;
+    background: #ffffff;
+    padding: 40px 44px 44px;
+    min-width: 700px;
+  }
+
+  .exp-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 32px;
+    padding-bottom: 20px;
+    border-bottom: 3px solid #0a0a0a;
+  }
+
+  .exp-logo {
+    font-family: 'Bebas Neue', cursive;
+    font-size: 42px;
+    color: #0a0a0a;
+    letter-spacing: 2px;
+    line-height: 1;
+  }
+
+  .exp-logo span { color: #b8cc00; }
+
+  .exp-meta {
+    text-align: right;
+  }
+
+  .exp-meta .person {
+    font-size: 18px;
+    font-weight: 700;
+    color: #0a0a0a;
+  }
+
+  .exp-meta .details {
+    font-size: 11px;
+    color: #777;
+    margin-top: 3px;
+    font-family: 'Space Mono', monospace;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .exp-days {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .exp-day {
+    break-inside: avoid;
+  }
+
+  .exp-day-title {
+    font-family: 'Bebas Neue', cursive;
+    font-size: 22px;
+    color: #0a0a0a;
+    letter-spacing: 1px;
+    background: #0a0a0a;
+    color: #fff;
+    padding: 8px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 0;
+  }
+
+  .exp-day-num {
+    color: #e8ff47;
+    font-size: 28px;
+  }
+
+  .exp-tbl {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .exp-tbl th {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: #666;
+    padding: 8px 12px;
+    text-align: left;
+    background: #f5f5f5;
+    border-bottom: 2px solid #e0e0e0;
+  }
+
+  .exp-tbl td {
+    padding: 9px 12px;
+    font-size: 13px;
+    color: #1a1a1a;
+    border-bottom: 1px solid #ebebeb;
+    vertical-align: middle;
+  }
+
+  .exp-tbl tr:last-child td { border-bottom: none; }
+
+  .exp-tbl tr:nth-child(even) td { background: #fafafa; }
+
+  .exp-tbl .td-num {
+    text-align: center;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: #0a0a0a;
+  }
+
+  .exp-tbl .row-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: #bbb;
+    width: 30px;
+  }
+
+  .exp-footer {
+    margin-top: 28px;
+    padding-top: 16px;
+    border-top: 1px solid #e0e0e0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .exp-footer .tagline {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    color: #bbb;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .exp-footer .date {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    color: #bbb;
+    letter-spacing: 1px;
+  }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 32px;
+    right: 32px;
+    background: var(--accent);
+    color: var(--black);
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 14px 20px;
+    z-index: 999;
+    transform: translateY(80px);
+    opacity: 0;
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  /* DOWNLOAD BTN */
+  .download-bar {
+    display: flex;
+    gap: 12px;
+    margin-top: 20px;
+  }
+
+  @media (max-width: 600px) {
+    .meta-row { grid-template-columns: 1fr; }
+    .col-note { display: none; }
+    #export-table-inner { padding: 24px 20px; min-width: unset; }
+    .exp-logo { font-size: 28px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo-block">
+      <span class="logo-tag">Antrenman Planlayıcı</span>
+      <div class="logo-title">GYM<span>.</span>PLAN</div>
+    </div>
+    <div class="header-badge">v1.0</div>
+  </header>
+
+  <!-- META INFO -->
+  <div class="section-label">Kişisel Bilgiler</div>
+  <div class="meta-row">
+    <div class="field">
+      <label>Ad Soyad</label>
+      <input type="text" id="meta-name" placeholder="Adın Soyadın">
+    </div>
+    <div class="field">
+      <label>Program Adı</label>
+      <input type="text" id="meta-program" placeholder="Örn: Push Pull Legs">
+    </div>
+    <div class="field">
+      <label>Hedef</label>
+      <select id="meta-goal">
+        <option value="">Seç...</option>
+        <option>Kas Kütlesi</option>
+        <option>Yağ Yakma</option>
+        <option>Güç Artışı</option>
+        <option>Kondisyon</option>
+        <option>Genel Form</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- DAY BUILDER -->
+  <div class="section-label">Antrenman Günleri</div>
+  <div class="days-wrapper" id="days-container"></div>
+
+  <!-- ACTIONS -->
+  <div class="actions-bar">
+    <button class="btn btn-secondary" onclick="addDay()">+ Gün Ekle</button>
+    <button class="btn btn-primary" onclick="generatePreview()">Tablo Oluştur →</button>
+    <button class="btn btn-danger" onclick="clearAll()">Sıfırla</button>
+  </div>
+
+  <!-- PREVIEW -->
+  <div id="preview-section">
+    <div class="section-label">Önizleme & İndir</div>
+    <div id="export-wrapper">
+      <div id="export-table-inner"></div>
+    </div>
+    <div class="download-bar">
+      <button class="btn btn-primary" onclick="downloadImage()">⬇ PNG Olarak İndir</button>
+      <button class="btn btn-secondary" onclick="scrollToBuilder()">← Düzenle</button>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  let dayCount = 0;
+
+  function addDay() {
+    dayCount++;
+    const id = 'day-' + dayCount;
+    const wrapper = document.getElementById('days-container');
+
+    const card = document.createElement('div');
+    card.className = 'day-card';
+    card.id = id;
+    card.innerHTML = `
+      <div class="day-header">
+        <div class="day-num">${dayCount < 10 ? '0' + dayCount : dayCount}</div>
+        <input class="day-name-input" type="text" placeholder="Gün adı (örn: Göğüs & Triceps)" data-field="dayname">
+        <button class="btn-remove-day" onclick="removeDay('${id}')">✕</button>
+      </div>
+      <table class="exercises-table">
+        <thead>
+          <tr>
+            <th class="col-num">#</th>
+            <th class="col-move">Hareket</th>
+            <th class="col-num">Set</th>
+            <th class="col-num">Tekrar</th>
+            <th class="col-num">Dinlenme</th>
+            <th class="col-note">Not</th>
+            <th style="width:36px"></th>
+          </tr>
+        </thead>
+        <tbody id="${id}-body"></tbody>
+      </table>
+      <div class="add-exercise-row">
+        <button class="btn-add-ex" onclick="addExercise('${id}')">+ Hareket Ekle</button>
+      </div>
+    `;
+    wrapper.appendChild(card);
+    addExercise(id);
+    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  function addExercise(dayId) {
+    const tbody = document.getElementById(dayId + '-body');
+    const rowNum = tbody.children.length + 1;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><input class="num-input" type="text" value="${rowNum}" data-field="order" style="color:var(--muted); font-family:'Space Mono',monospace; font-size:11px; text-align:center; width:50px;"></td>
+      <td class="col-move"><input type="text" placeholder="Hareket adı..." data-field="name"></td>
+      <td><input class="num-input" type="number" placeholder="4" data-field="sets" min="1" max="20"></td>
+      <td><input class="num-input" type="text" placeholder="10-12" data-field="reps"></td>
+      <td><input class="num-input" type="text" placeholder="60s" data-field="rest"></td>
+      <td class="col-note"><input type="text" placeholder="Not..." data-field="note"></td>
+      <td><button class="btn-remove-ex" onclick="this.closest('tr').remove(); renumberRows('${dayId}')">✕</button></td>
+    `;
+    tbody.appendChild(tr);
+  }
+
+  function renumberRows(dayId) {
+    const rows = document.querySelectorAll(`#${dayId}-body tr`);
+    rows.forEach((r, i) => {
+      const inp = r.querySelector('[data-field="order"]');
+      if (inp) inp.value = i + 1;
+    });
+  }
+
+  function removeDay(id) {
+    document.getElementById(id).remove();
+  }
+
+  function clearAll() {
+    if (confirm('Tüm verileri silmek istediğinize emin misiniz?')) {
+      document.getElementById('days-container').innerHTML = '';
+      document.getElementById('meta-name').value = '';
+      document.getElementById('meta-program').value = '';
+      document.getElementById('meta-goal').value = '';
+      document.getElementById('preview-section').classList.remove('visible');
+      dayCount = 0;
+    }
+  }
+
+  function collectData() {
+    const days = [];
+    document.querySelectorAll('.day-card').forEach(card => {
+      const dayName = card.querySelector('[data-field="dayname"]').value || 'Antrenman Günü';
+      const exercises = [];
+      card.querySelectorAll('tbody tr').forEach(row => {
+        const name = row.querySelector('[data-field="name"]')?.value;
+        if (!name) return;
+        exercises.push({
+          order: row.querySelector('[data-field="order"]')?.value || '',
+          name,
+          sets: row.querySelector('[data-field="sets"]')?.value || '-',
+          reps: row.querySelector('[data-field="reps"]')?.value || '-',
+          rest: row.querySelector('[data-field="rest"]')?.value || '-',
+          note: row.querySelector('[data-field="note"]')?.value || '',
+        });
+      });
+      if (exercises.length > 0) {
+        days.push({ dayName, exercises });
+      }
+    });
+    return days;
+  }
+
+  function generatePreview() {
+    const days = collectData();
+    if (days.length === 0) {
+      showToast('Lütfen en az bir gün ve hareket ekleyin!');
+      return;
+    }
+
+    const name = document.getElementById('meta-name').value || 'Sporcu';
+    const program = document.getElementById('meta-program').value || 'Antrenman Programı';
+    const goal = document.getElementById('meta-goal').value || '';
+    const now = new Date().toLocaleDateString('tr-TR', { year: 'numeric', month: 'long', day: 'numeric' });
+
+    let html = `
+      <div class="exp-header">
+        <div class="exp-logo">GYM<span>.</span>PLAN</div>
+        <div class="exp-meta">
+          <div class="person">${esc(name)}</div>
+          <div class="details">${esc(program)}${goal ? ' · ' + esc(goal) : ''}</div>
+        </div>
+      </div>
+      <div class="exp-days">
+    `;
+
+    days.forEach((day, idx) => {
+      html += `
+        <div class="exp-day">
+          <div class="exp-day-title">
+            <span class="exp-day-num">${String(idx + 1).padStart(2, '0')}</span>
+            ${esc(day.dayName)}
+          </div>
+          <table class="exp-tbl">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Hareket</th>
+                <th>Set</th>
+                <th>Tekrar</th>
+                <th>Dinlenme</th>
+                <th>Not</th>
+              </tr>
+            </thead>
+            <tbody>
+      `;
+      day.exercises.forEach((ex, i) => {
+        html += `
+          <tr>
+            <td class="row-num td-num">${i + 1}</td>
+            <td style="font-weight:500">${esc(ex.name)}</td>
+            <td class="td-num">${esc(ex.sets)}</td>
+            <td class="td-num">${esc(ex.reps)}</td>
+            <td class="td-num">${esc(ex.rest)}</td>
+            <td style="color:#888; font-size:12px;">${esc(ex.note)}</td>
+          </tr>
+        `;
+      });
+      html += `</tbody></table></div>`;
+    });
+
+    html += `
+      </div>
+      <div class="exp-footer">
+        <span class="tagline">GYM PLANNER — Antrenman Programı</span>
+        <span class="date">${now}</span>
+      </div>
+    `;
+
+    document.getElementById('export-table-inner').innerHTML = html;
+    document.getElementById('preview-section').classList.add('visible');
+    document.getElementById('preview-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    showToast('Tablo oluşturuldu!');
+  }
+
+  function esc(str) {
+    return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  async function downloadImage() {
+    const el = document.getElementById('export-table-inner');
+    showToast('Görsel hazırlanıyor...');
+    try {
+      const canvas = await html2canvas(el, {
+        scale: 3,
+        backgroundColor: '#ffffff',
+        useCORS: true,
+        logging: false,
+      });
+      const link = document.createElement('a');
+      const name = (document.getElementById('meta-name').value || 'antrenman').replace(/\s+/g, '-').toLowerCase();
+      link.download = `${name}-programi.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast('İndirildi! ✓');
+    } catch (e) {
+      showToast('Hata oluştu, tekrar deneyin.');
+    }
+  }
+
+  function scrollToBuilder() {
+    document.querySelector('header').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2800);
+  }
+
+  // Init with 3 default days
+  addDay();
+  addDay();
+  addDay();
+
+  // Set placeholder content for first day
+  setTimeout(() => {
+    const firstDay = document.querySelector('.day-name-input');
+    if (firstDay) firstDay.placeholder = 'Örn: Göğüs & Triceps';
+  }, 100);
+</script>
+</body>
+</html>
